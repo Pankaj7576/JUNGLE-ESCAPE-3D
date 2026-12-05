@@ -10,68 +10,28 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'h
 scene.add(new THREE.HemisphereLight(0xc5d4d6,0x202a24,1.15));const sun=new THREE.DirectionalLight(0xffe0b2,2.0);sun.position.set(-14,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-18;scene.add(sun);
 const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 function stoneTexture(){
-  const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
-  x.fillStyle='#77766d';x.fillRect(0,0,256,256);
-  for(let i=0;i<5200;i++){const v=75+Math.random()*95;x.fillStyle='rgba('+v+','+v+','+(v-5)+','+(Math.random()*.22)+')';const s=Math.random()*3+1;x.fillRect(Math.random()*256,Math.random()*256,s,s)}
-  for(let y=0;y<256;y+=64){x.strokeStyle='rgba(25,25,22,.28)';x.lineWidth=2;x.beginPath();x.moveTo(0,y);x.lineTo(256,y);x.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.colorSpace=THREE.SRGBColorSpace;return t;
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#77766e';x.fillRect(0,0,512,512);
+ for(let i=0;i<18000;i++){const v=65+Math.random()*115;x.fillStyle='rgba('+v+','+(v-2)+','+(v-8)+','+(.04+Math.random()*.16)+')';const s=.5+Math.random()*3;x.fillRect(Math.random()*512,Math.random()*512,s,s)}
+ for(let i=0;i<110;i++){const px=Math.random()*512,py=Math.random()*512;x.strokeStyle='rgba(25,24,20,.28)';x.lineWidth=1+Math.random()*1.5;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*40,py+(Math.random()-.5)*25);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.5,1.5);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function barkTexture(){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#39271b';x.fillRect(0,0,128,256);for(let i=0;i<90;i++){x.strokeStyle=i%2?'#59402b':'#241a14';x.lineWidth=Math.random()*3+1;x.beginPath();x.moveTo(Math.random()*128,0);x.lineTo(Math.random()*128,256);x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-const stoneMap=stoneTexture(),barkMap=barkTexture();
-const mats={ground:mat(0x17231c),path:mat(0x493b2c),stone:new THREE.MeshStandardMaterial({color:0xb1aa96,map:stoneMap,roughness:.96}),dark:mat(0x34342f),bark:new THREE.MeshStandardMaterial({color:0x8b6947,map:barkMap,roughness:1}),leaf:mat(0x183626,1),leaf2:mat(0x304a30,1),leaf3:mat(0x405b35,1),gold:mat(0xb78a43,.42,.35),hero:mat(0x303d35),skin:mat(0x79553d),cloth:mat(0x202522),monster:mat(0x18271e),bridgeWood:mat(0x49301f,.88),bridgeEdge:mat(0x776b57,.9),iron:mat(0x292e2d,.38,.78),rope:mat(0x6a5135),rock:mat(0x55564f),moss:mat(0x354b32),eye:new THREE.MeshBasicMaterial({color:0xffb34d})};
+function barkTexture(){const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');x.fillStyle='#39291d';x.fillRect(0,0,256,512);for(let i=0;i<220;i++){x.strokeStyle=i%3?'#59412b':'#211912';x.lineWidth=Math.random()*4+1;x.beginPath();x.moveTo(Math.random()*256,0);x.bezierCurveTo(Math.random()*256,150,Math.random()*256,340,Math.random()*256,512);x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function foliageTexture(){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle='#243d28';x.fillRect(0,0,256,256);for(let i=0;i<3000;i++){const v=45+Math.random()*80;x.fillStyle='rgba('+Math.floor(v*.65)+','+Math.floor(v)+','+Math.floor(v*.55)+',.32)';x.beginPath();x.ellipse(Math.random()*256,Math.random()*256,1+Math.random()*4,1+Math.random()*7,Math.random()*3,0,Math.PI*2);x.fill()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const stoneMap=stoneTexture(),barkMap=barkTexture(),leafMap=foliageTexture();
+const mats={ground:mat(0x17231c),path:mat(0x493b2c),stone:new THREE.MeshStandardMaterial({color:0xbab3a0,map:stoneMap,roughness:1}),dark:mat(0x373832),bark:new THREE.MeshStandardMaterial({color:0x8b6947,map:barkMap,roughness:1}),leaf:new THREE.MeshStandardMaterial({color:0x6c8860,map:leafMap,roughness:1}),leaf2:new THREE.MeshStandardMaterial({color:0x405d3d,map:leafMap,roughness:1}),leaf3:new THREE.MeshStandardMaterial({color:0x2c4933,map:leafMap,roughness:1}),gold:mat(0xb78a43,.48,.28),hero:mat(0x303d35),skin:mat(0x79553d),cloth:mat(0x202522),monster:mat(0x18271e),bridgeWood:mat(0x49301f,.88),bridgeEdge:mat(0x777363,.96),iron:mat(0x292e2d,.38,.78),rope:mat(0x6a5135),rock:mat(0x55564f),moss:mat(0x354b32),eye:new THREE.MeshBasicMaterial({color:0xffb34d})};
 const boxGeo=new THREE.BoxGeometry(1,1,1),sphereGeo=new THREE.SphereGeometry(1,16,12);
 function mesh(parent,geo,material,pos,scale,shadow=true){const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}
 function block(parent,material,x,y,z,sx,sy,sz){return mesh(parent,boxGeo,material,[x,y,z],[sx,sy,sz])}
-// Misty Himalayan valley: layered ridgelines sit far below the bridge, never beside the running lane.
-scene.background=new THREE.Color(0x91a9aa);scene.fog=new THREE.FogExp2(0x91a9aa,.009);
-const canyon=mesh(scene,new THREE.PlaneGeometry(320,320),mats.ground,[0,-39,-58],[1,1,1],false);canyon.rotation.x=-Math.PI/2;
-for(let layer=0;layer<3;layer++)for(let i=0;i<18;i++){const side=i%2?1:-1,h=25+Math.random()*34,w=10+Math.random()*12;const peak=mesh(scene,new THREE.ConeGeometry(w,h,7),mat(layer===0?0x4c5d56:layer===1?0x60736b:0x788a80,1),[side*(23+layer*18+Math.random()*12),-25+h*.38,-i*19-18-layer*9],[1,1,1],false);peak.rotation.z=(Math.random()-.5)*.12}
-const road=new THREE.Group();scene.add(road);
-const lanes=[-2.25,0,2.25],segments=[];
-function tree(parent,x,z,s=1){
-  const g=new THREE.Group();g.position.set(x,-2.1,z);g.scale.setScalar(s);parent.add(g);
-  mesh(g,new THREE.CylinderGeometry(.18,.42,5.4,8),mats.bark,[0,2.7,0],[1,1,1]);
-  for(let k=0;k<4;k++){const y=3.2+k*.78,r=1.75-k*.28;const crown=mesh(g,new THREE.ConeGeometry(r,2.5,7),k%2?mats.leaf:mats.leaf2,[0,y,0],[1,1,1],false);crown.rotation.y=k*.55}
-  for(let k=0;k<3;k++)mesh(g,new THREE.ConeGeometry(.42,.8,6),mats.moss,[(k-1)*.25,.25,.15],[1,1,1],false);
-}
-function boulder(parent,x,y,z,s){const b=mesh(parent,new THREE.DodecahedronGeometry(1,1),mats.rock,[x,y,z],[s*1.2,s*.8,s],false);b.rotation.set(Math.random(),Math.random(),Math.random());}
-function temple(parent){
-  const g=new THREE.Group();g.position.set(0,.02,-12);parent.add(g);
-  block(g,mats.dark,0,.22,0,6.8,.35,4.5);block(g,mats.stone,0,1.05,0,6.2,1.45,3.9);
-  block(g,mats.dark,0,1.0,-2.02,2.25,1.75,.16);
-  for(const x of [-2.45,2.45]){const col=mesh(g,new THREE.CylinderGeometry(.24,.34,2.9,12),mats.stone,[x,1.55,-1.55],[1,1,1]);col.rotation.z=.015}
-  for(let tier=0;tier<5;tier++){const roof=mesh(g,new THREE.CylinderGeometry(3.15-tier*.43,3.55-tier*.43,.34,4),tier%2?mats.dark:mats.stone,[0,2.0+tier*.34,-.85],[1,1,1]);roof.rotation.y=Math.PI/4}
-  for(let x of [-2.7,2.7]){mesh(g,new THREE.CylinderGeometry(.07,.12,1.2,8),mats.gold,[x,3.2,-.8],[1,1,1],false)}
-}
-function segment(z,i){
-  const g=new THREE.Group();g.position.z=z;road.add(g);
-  // Wide ancient stone causeway with separate worn flagstones and a heavy underside.
-  block(g,mats.dark,0,-.32,-12,7.85,.62,27);
-  block(g,mats.stone,0,-.015,-12,7.55,.16,26.8);
-  for(let n=0;n<21;n++)for(let l=0;l<5;l++){const x=-3.05+l*1.52;const tile=block(g,(n+l)%7===0?mats.bridgeEdge:mats.stone,x,.095,-n*1.25-.65,1.46,.12,1.19);tile.rotation.y=((n+l)%2)*.012}
-  // Carved parapets, regularly spaced stone pillars, and warm old-gold lanterns.
-  for(const side of [-1,1]){
-    block(g,mats.bridgeEdge,side*3.82,.68,-12,.42,1.35,27);
-    block(g,mats.stone,side*3.82,1.39,-12,.48,.22,27);
-    for(let n=0;n<6;n++){
-      const zz=-n*4.35-1.3;
-      block(g,mats.dark,side*3.82,.86,zz,.52,1.7,.72);
-      block(g,mats.stone,side*3.82,1.78,zz,.72,.22,.9);
-      block(g,mats.dark,side*3.82,1.94,zz,.32,.14,.42);
-      const lamp=mesh(g,new THREE.BoxGeometry(.28,.4,.28),mats.gold,[side*3.82,2.15,zz],[1,1,1],false);
-      mesh(g,new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:0xffc66b}),[side*3.82,2.2,zz],[1,1,1],false);
-    }
-    // Heavy stone ribs and piers visibly support the bridge above the canyon.
-    for(const zz of [-5,-17]){block(g,mats.dark,side*3.35,-2.1,zz,.62,4.2,.8);block(g,mats.stone,side*3.35,-4.15,zz,.95,.42,1.2)}
-    const archCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*3.7,-.55,-2),new THREE.Vector3(side*3.7,-2.5,-6),new THREE.Vector3(side*3.7,-3.2,-12),new THREE.Vector3(side*3.7,-2.5,-18),new THREE.Vector3(side*3.7,-.55,-22)]);
-    mesh(g,new THREE.TubeGeometry(archCurve,24,.22,7,false),mats.bridgeEdge,[0,0,0],[1,1,1],false);
-    // Forest grows down the canyon slopes, not as floating trees at bridge height.
-    for(let n=0;n<3;n++){const tx=side*(9+n*2.8+Math.random()*1.4),tz=-n*8-3;tree(g,tx,tz,.8+Math.random()*.35);if(n%2===0)boulder(g,tx+side*1.5,-1.5,tz-2,1.1)}
-  }
-  for(let n=0;n<5;n++){const x=(Math.random()-.5)*5.8;boulder(g,x,-1.4,-n*5-2,.55+Math.random()*.55)}
-  if(i%3===0)temple(g);
-  return g;
-}
+scene.background=new THREE.Color(0x9aafb0);scene.fog=new THREE.FogExp2(0x9aafb0,.0075);
+const canyon=mesh(scene,new THREE.PlaneGeometry(420,420),mats.ground,[0,-43,-70],[1,1,1],false);canyon.rotation.x=-Math.PI/2;
+for(let layer=0;layer<4;layer++)for(let i=0;i<22;i++){const side=i%2?1:-1,h=28+Math.random()*38,w=12+Math.random()*17;const peak=mesh(scene,new THREE.ConeGeometry(w,h,8),mat(layer===0?0x485b53:layer===1?0x5b7168:layer===2?0x71847a:0x87958b,1),[side*(28+layer*21+Math.random()*14),-31+h*.38,-i*22-18-layer*13],[1,1,1],false);peak.rotation.z=(Math.random()-.5)*.1}
+const road=new THREE.Group();scene.add(road);const lanes=[-2.25,0,2.25],segments=[];
+function makeFlagstone(v){const p=v===0?[[-.72,-.48],[.55,-.52],[.74,-.18],[.66,.48],[-.48,.54],[-.76,.18]]:v===1?[[-.65,-.55],[.68,-.43],[.76,.2],[.42,.54],[-.7,.42],[-.78,-.05]]:[[-.74,-.38],[.34,-.55],[.76,-.2],[.58,.48],[-.56,.55],[-.76,.08]];const s=new THREE.Shape();s.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)s.lineTo(p[i][0],p[i][1]);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.17,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035});g.rotateX(-Math.PI/2);g.computeVertexNormals();return g}
+const flagstoneGeos=[makeFlagstone(0),makeFlagstone(1),makeFlagstone(2)],leafGeo=new THREE.SphereGeometry(1,12,10);
+function tree(parent,x,z,s=1){const g=new THREE.Group();g.position.set(x,-7.2,z);g.scale.setScalar(s);parent.add(g);mesh(g,new THREE.CylinderGeometry(.22,.52,7.5,9),mats.bark,[0,3.75,0],[1,1,1],false);for(let b=0;b<4;b++){const a=b*Math.PI/2+.4,branch=mesh(g,new THREE.CylinderGeometry(.08,.17,3.5,7),mats.bark,[Math.cos(a)*.75,5.1,Math.sin(a)*.75],[1,1,1],false);branch.rotation.z=Math.cos(a)*-.55;branch.rotation.x=Math.sin(a)*.55}for(let k=0;k<13;k++){const a=k*2.399,ring=1.1+(k%3)*.48,y=6.1+(k%4)*.85,r=.85+(k%4)*.13,crown=mesh(g,leafGeo,k%3===0?mats.leaf:k%3===1?mats.leaf2:mats.leaf3,[Math.cos(a)*ring,y,Math.sin(a)*ring],[r*1.25,r*.88,r],false);crown.rotation.y=a}}
+function boulder(parent,x,y,z,s){const b=mesh(parent,new THREE.DodecahedronGeometry(1,1),mats.rock,[x,y,z],[s*1.2,s*.8,s],false);b.rotation.set(Math.random(),Math.random(),Math.random())}
+function temple(parent){const g=new THREE.Group();g.position.set(0,.02,-12);parent.add(g);block(g,mats.dark,0,.22,0,6.8,.35,4.5);block(g,mats.stone,0,1.05,0,6.2,1.45,3.9);block(g,mats.dark,0,1,-2.02,2.25,1.75,.16);for(const x of [-2.45,2.45]){const col=mesh(g,new THREE.CylinderGeometry(.24,.34,2.9,12),mats.stone,[x,1.55,-1.55],[1,1,1]);col.rotation.z=.015}for(let tier=0;tier<5;tier++){const roof=mesh(g,new THREE.CylinderGeometry(3.15-tier*.43,3.55-tier*.43,.34,4),tier%2?mats.dark:mats.stone,[0,2+tier*.34,-.85],[1,1,1]);roof.rotation.y=Math.PI/4}}
+function segment(z,i){const g=new THREE.Group();g.position.z=z;road.add(g);block(g,mats.dark,0,-.32,-12,7.85,.62,27);block(g,mats.stone,0,-.015,-12,7.55,.16,26.8);for(let n=0;n<21;n++)for(let l=0;l<5;l++){const x=-3.05+l*1.52,tile=mesh(g,flagstoneGeos[(n*3+l)%3],(n+l)%9===0?mats.bridgeEdge:mats.stone,[x,.055,-n*1.25-.65],[.98+Math.random()*.06,.9+Math.random()*.12,.98+Math.random()*.05]);tile.rotation.y=((n+l)%2)*.025}for(const side of [-1,1]){block(g,mats.bridgeEdge,side*3.82,.62,-12,.42,1.15,27);block(g,mats.stone,side*3.82,1.28,-12,.64,.25,27);for(let n=0;n<7;n++){const zz=-n*3.65-1.1;const post=mesh(g,new THREE.BoxGeometry(.66,1.55,.72),mats.stone,[side*3.82,.88,zz],[1,1,1]);post.rotation.y=.08;block(g,mats.dark,side*3.82,1.72,zz,.82,.2,.9);block(g,mats.bridgeEdge,side*3.82,1.84,zz,.62,.1,.7);mesh(g,new THREE.BoxGeometry(.26,.38,.26),mats.gold,[side*3.82,2.04,zz],[1,1,1],false);mesh(g,new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xffd58a}),[side*3.82,2.1,zz],[1,1,1],false)}for(const zz of [-5,-17]){block(g,mats.dark,side*3.35,-2.1,zz,.62,4.2,.8);block(g,mats.stone,side*3.35,-4.15,zz,.95,.42,1.2)}const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*3.7,-.55,-2),new THREE.Vector3(side*3.7,-2.5,-6),new THREE.Vector3(side*3.7,-3.2,-12),new THREE.Vector3(side*3.7,-2.5,-18),new THREE.Vector3(side*3.7,-.55,-22)]);mesh(g,new THREE.TubeGeometry(curve,24,.28,8,false),mats.bridgeEdge,[0,0,0],[1,1,1],false);for(let n=0;n<4;n++){const tx=side*(10+n*3.4+Math.random()*1.2),tz=-n*7-2;tree(g,tx,tz,.9+Math.random()*.4);if(n%2===0)boulder(g,tx+side*1.5,-2.6,tz-2,1.3)}}for(let n=0;n<6;n++){const x=(Math.random()-.5)*5.8;boulder(g,x,-1.4,-n*4.2-2,.55+Math.random()*.65)}if(i%3===0)temple(g);return g}
 for(let i=0;i<7;i++)segments.push(segment(-i*25,i));
 function heroModel(){const g=new THREE.Group();mesh(g,sphereGeo,mats.hero,[0,1.12,0],[.34,.48,.23]);mesh(g,sphereGeo,mats.skin,[0,1.78,-.01],[.21,.26,.19]);mesh(g,sphereGeo,mats.dark,[0,1.96,.02],[.22,.1,.2]);for(const x of [-.16,.16]){mesh(g,new THREE.CapsuleGeometry(.11,.38,4,8),mats.cloth,[x,.42,0],[1,1,1]);mesh(g,new THREE.CapsuleGeometry(.09,.35,4,8),mats.hero,[x*2,1.15,0],[1,1,1])}return g}
 let hero=heroModel();hero.position.set(0,.22,2.5);scene.add(hero);
