@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#10251d"><title>Jungle Escape 3D — The Lost Temple</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0a1a12"><link rel="icon" href="logo.png"><title>Jungle Run 3D — The Lost Temple</title></head>
 <body><main id="game">
 <canvas id="world"></canvas>
 <div id="danger"></div>
@@ -11,21 +11,36 @@
 <div id="banner" class="hidden"></div>
 <div id="hint" class="hidden"></div>
 <section id="menu">
-  <div class="panel">
-    <small>🛕 THE LOST TEMPLE AWAITS</small>
-    <h1>JUNGLE ESCAPE <i>3D</i></h1><h2>THE LOST TEMPLE</h2>
-    <p id="message">Escape the guardian! Dodge traps, leap gaps, grab coins and don't stumble — he's always right behind you…</p>
-    <div class="statsRow">
-      <div class="stat">BEST SCORE<b id="bestScore">0</b></div>
-      <div class="stat">BEST RUN<b><span id="best">0</span> m</b></div>
-      <div class="stat">🪙 COINS<b id="bankCoins">0</b></div>
-      <div class="stat">💎 GEMS<b id="bankGems">0</b></div>
-    </div>
-    <div id="objectives"></div>
-    <div id="shop"></div>
-    <button id="play">▶ START RUN</button>
-    <p class="hint">👆 Swipe anywhere — ◀ ▶ move · ▲ jump · ▼ slide<br>⌨️ Arrow keys / WASD supported · Dodge walls, slide under branches!</p>
+  <div class="homeTop">
+    <div class="chip">🪙 <b id="bankCoins">0</b></div>
+    <div class="chip">💎 <b id="bankGems">0</b></div>
+    <div class="chipRight"><button id="menuSound" title="Sound">🔊</button></div>
   </div>
+  <div class="homeTitle">
+    <img class="homeLogo" src="logo.png" alt="Jungle Run 3D">
+    <p id="message">Escape the guardian! Dodge traps, leap the gaps, grab the gold.</p>
+    <div class="bestChip">🏆 BEST <b id="bestScore">0</b> · <b id="best">0</b> m</div>
+  </div>
+  <div class="homeBottom">
+    <button id="play">▶ PLAY</button>
+    <div class="iconRow">
+      <button id="objBtn"><span>🎯</span>Objectives</button>
+      <button id="shopBtn"><span>🛒</span>Upgrades</button>
+      <button id="helpBtn"><span>❓</span>How to Play</button>
+    </div>
+    <p class="homeHint">Swipe ◀ ▶ ▲ ▼ · Arrow keys / WASD</p>
+  </div>
+  <div id="objectivesPanel" class="sheet hidden"><div id="objectives"></div></div>
+  <div id="shopPanel" class="sheet hidden"><div id="shop"></div></div>
+  <div id="helpPanel" class="sheet hidden"><div class="sheetBox">
+    <h3>❓ HOW TO PLAY</h3>
+    <p>🏃 You run automatically — swipe anywhere to steer.</p>
+    <p>◀ ▶ Switch lane &nbsp;·&nbsp; ▲ Jump &nbsp;·&nbsp; ▼ Slide (fast-fall mid-air)</p>
+    <p>🪨 Jump rocks, logs, fire & spikes · 🕳️ Leap the broken gaps</p>
+    <p>🧱 Dodge stone walls — you can't jump them! · 🌿 Slide under branches</p>
+    <p>🪙 Coins raise your multiplier up to ×10. Powerups: 🧲 Magnet · ⚡ Boost · 🛡️ Shield</p>
+    <p>👹 One stumble brings the guardian closer — a second hit and he catches you!</p>
+  </div></div>
 </section>
 <section id="overMenu" class="hidden">
   <div class="panel">
