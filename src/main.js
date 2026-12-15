@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import './style.css';
 const $=id=>document.getElementById(id), canvas=$('world');
 const scene=new THREE.Scene();
@@ -151,138 +152,68 @@ function segment(z,i){const g=new THREE.Group();g.position.z=z;road.add(g);block
   for(let n=0;n<6;n++){const x=(Math.random()-.5)*5.8;boulder(g,x,-1.4,-n*4.2-2,.55+Math.random()*.65)}if(i%3===0)temple(g);decorateSegment(g,i);return g}
 for(let i=0;i<7;i++)segments.push(segment(-i*25,i));
 const GROUND_Y=.22, HERO_Z=2.5;
-// ---------- HERO (articulated explorer, procedural run/jump/slide animation) ----------
-function roughen(geo,amt=.07,f=5.5){const p=geo.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*f)*Math.sin(v.y*f*1.31+1.7)*Math.sin(v.z*f*.73+4.1);const s=1+n*amt;v.multiplyScalar(s);p.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();return geo}
-const mSphGeo=roughen(new THREE.SphereGeometry(1,26,20),.075,5.5);
-const mCapGeo=roughen(new THREE.CapsuleGeometry(1,1.6,6,14),.05,7);
-function capsule(parent,material,x,y,z,r,len){if(material===mats.monster)return mesh(parent,mCapGeo,material,[x,y,z],[r,(len+2*r)/3.6,r]);return mesh(parent,new THREE.CapsuleGeometry(r,len,4,10),material,[x,y,z],[1,1,1])}
-function limb(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
-function buildHero(){
-  const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
-  const P={inner};
-  // legs: olive cargo pants + brown adventure boots (hero sketch)
-  for(const s of [-1,1]){
-    const hip=limb(inner,s*.17,.98,0);
-    capsule(hip,mats.cargo,0,-.2,0,.112,.26);            // cargo thigh
-    block(hip,mats.cargoDark,s*.14,-.22,0,.1,.24,.22);   // side cargo pocket
-    block(hip,mats.dark,s*.14,-.08,.09,.11,.04,.24);     // pocket flap
-    const knee=limb(hip,0,-.48,0);
-    capsule(knee,mats.cargo,0,-.18,0,.085,.2);           // cargo shin (tucked in boot)
-    block(knee,mats.boot,0,-.42,-.06,.17,.2,.3);         // boot shaft
-    block(knee,mats.boot,0,-.5,-.2,.16,.1,.2);           // boot toe (forward -z)
-    block(knee,mats.dark,0,-.56,-.1,.18,.04,.36);        // sole
-    P[s<0?'legL':'legR']=hip; P[s<0?'kneeL':'kneeR']=knee;
-  }
-  // torso: brown adventure jacket over white tee (sketch), belt, backpack (seen from behind)
-  const heroPts=[[.16,.92],[.24,1.02],[.28,1.2],[.315,1.42],[.31,1.6],[.25,1.74],[.13,1.84]].map(p=>new THREE.Vector2(p[0],p[1]));
-  mesh(inner,new THREE.LatheGeometry(heroPts,20),mats.jacket,[0,0,0],[1,1,.78]); // tapered jacket torso
-  for(const s of [-1,1])mesh(inner,sphereGeo,mats.jacket,[s*.3,1.62,0],[.14,.16,.14]); // deltoids
-  block(inner,mats.tee,0,1.34,-.2,.32,.52,.09);              // white tee front panel
-  block(inner,mats.jacketDark,0,1.74,0,.42,.12,.3);          // jacket collar
-  block(inner,mats.beltM,0,1.08,0,.56,.15,.37);              // belt
-  block(inner,mats.gold,0,1.08,.2,.17,.11,.04);              // buckle (back, camera side)
-  block(inner,mats.gold,0,1.08,-.2,.17,.11,.04);             // buckle (front)
-  // backpack: main body, flap, front pocket, side pockets, bedroll on top
-  block(inner,mats.bridgeWood,0,1.42,.29,.5,.6,.25);
-  block(inner,mats.jacketDark,0,1.7,.29,.53,.15,.27);
-  block(inner,mats.jacketDark,0,1.3,.44,.3,.28,.07);
-  block(inner,mats.jacketDark,0,1.3,.49,.2,.08,.03);
-  for(const s of [-1,1]){block(inner,mats.bridgeWood,s*.29,1.28,.29,.09,.3,.2);const strap=block(inner,mats.jacketDark,s*.2,1.6,.16,.1,.44,.05);strap.rotation.x=.45}
-  const bedroll=mesh(inner,new THREE.CylinderGeometry(.07,.07,.46,10),mats.cargoDark,[0,1.82,.3],[1,1,1]);bedroll.rotation.z=Math.PI/2;
-  // arms: jacket sleeves, skin forearms, black fingerless gloves, watch on left wrist
-  for(const s of [-1,1]){
-    const sh=limb(inner,s*.42,1.64,0);
-    capsule(sh,mats.jacket,0,-.16,0,.105,.18);
-    const el=limb(sh,0,-.36,0);
-    capsule(el,mats.skin,0,-.16,0,.075,.2);
-    mesh(el,sphereGeo,mats.glove,[0,-.37,0],[.095,.11,.095]);                    // glove palm/fist
-    for(let fi=0;fi<3;fi++)mesh(el,sphereGeo,mats.skin,[(fi-1)*.055,-.47,-.02],[.028,.035,.028],false); // fingerless fingertips
-    if(s<0){mesh(el,new THREE.CylinderGeometry(.09,.09,.055,12),mats.gold,[0,-.24,0],[1,1,1],false);mesh(el,new THREE.CylinderGeometry(.062,.062,.06,12),mats.tee,[0,-.24,0],[1,1,1],false)} // watch
-    P[s<0?'armL':'armR']=sh; P[s<0?'elbL':'elbR']=el;
-  }
-  // head: messy dark hair (no hat, per sketch) + stubble beard
-  const head=limb(inner,0,1.8,0); P.head=head;
-  mesh(head,sphereGeo,mats.skin,[0,.08,-.01],[.21,.25,.2]);
-  mesh(head,mSphGeo,mats.hair,[0,.2,.03],[.24,.21,.22]);              // hair cap (roughened mass)
-  mesh(head,mSphGeo,mats.hair,[0,.1,.14],[.21,.19,.15]);              // hair back
-  for(const [hx2,hy2,hz2,hrz2,hrx2] of [[-.13,.34,.02,.5,.2],[.12,.36,-.02,-.45,.15],[0,.4,.08,0,-.3],[-.05,.38,-.12,.2,.55],[.16,.3,.1,-.6,-.2],[-.17,.28,-.06,.65,.25],[.05,.34,.15,-.15,-.55]]){
-    const spike=mesh(head,new THREE.ConeGeometry(.09,.16,6),mats.hair,[hx2,hy2,hz2],[1,1,1],false);spike.rotation.z=hrz2;spike.rotation.x=hrx2; // messy tufts
-  }
-  mesh(head,sphereGeo,mats.hair,[0,-.1,-.13],[.17,.14,.11],false);     // beard/stubble (front)
-  for(const s of [-1,1])mesh(head,sphereGeo,mats.skin,[s*.21,.06,0],[.045,.07,.05],false); // ears
-  root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
-  return {root,P};
+// ---------- HERO (real rigged 3D model: Quaternius Adventurer glTF, animated) ----------
+const loader=new GLTFLoader();
+function tintModel(root,{dark=false,emissive=0x000000,emissiveIntensity=0}={}){
+  root.traverse(o=>{if(!o.isMesh)return; o.castShadow=true; o.receiveShadow=true;
+    const ms=Array.isArray(o.material)?o.material:[o.material];
+    const cloned=ms.map(m=>{const mm=m.clone(); mm.transparent=false; mm.opacity=1;
+      if(dark){mm.color.multiplyScalar(.42); mm.roughness=.95}
+      if(emissiveIntensity>0){mm.emissive=new THREE.Color(emissive); mm.emissiveIntensity=emissiveIntensity}
+      return mm});
+    o.material=cloned.length===1?cloned[0]:cloned;
+  });
 }
-const heroBuilt=buildHero();
-let hero=heroBuilt.root, HP=heroBuilt.P;
+function recolor(model,map){model.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m&&map[m.name]!==undefined)m.color.setHex(map[m.name])})}
+function makeChar(){
+  const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
+  return {root,inner,mixer:null,actions:{},current:null,model:null,mats:[]};
+}
+function playAction(P,name,{fade=.18,loop=THREE.LoopRepeat,timeScale=1,clamp=false}={}){
+  if(!P.actions[name]) return null;
+  const next=P.actions[name];
+  if(P.current===next){next.timeScale=timeScale; return next}
+  if(P.current) P.current.fadeOut(fade);
+  next.reset(); next.enabled=true; next.setLoop(loop,clamp?1:Infinity); next.clampWhenFinished=!!clamp; next.timeScale=timeScale; next.fadeIn(fade); next.play();
+  P.current=next; return next;
+}
+function loadChar(P,url,{scale=1,rotY=Math.PI,y=0,tint={},fade=false}={},onLoad){
+  loader.load(url,(gltf)=>{
+    const model=gltf.scene; model.scale.setScalar(scale); model.rotation.y=rotY; model.position.y=y;
+    tintModel(model,tint);
+    if(onLoad) onLoad(model,gltf);
+    P.inner.add(model); P.model=model; P.mixer=new THREE.AnimationMixer(model);
+    const by={}; for(const clip of (gltf.animations||[])){by[clip.name.toLowerCase()]=P.mixer.clipAction(clip); P.actions[clip.name]=by[clip.name.toLowerCase()]}
+    // friendly aliases
+    const alias=(a,b)=>{if(by[a]&&!P.actions[b])P.actions[b]=by[a]};
+    alias('run','Run'); alias('idle','Idle'); alias('jump','Jump'); alias('fall','Fall'); alias('death','Death'); alias('punch','Attack'); alias('walk','Walk'); alias('wave','Wave'); alias('attack','Attack'); alias('roll','Roll');
+    P.mats=[]; model.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material]; for(const m of ms){if(m && !P.mats.includes(m)){if(fade)m.transparent=true; P.mats.push(m)}}}});
+    console.log('[model] loaded',url,'clips:',Object.keys(P.actions).join(','));
+  },undefined,(e)=>console.warn('[model] failed',url,e));
+}
+
+const heroColors={Green:0x6d4423, LightGreen:0x4f2f17, Brown:0x5c6636, Brown2:0x454d29, Grey:0x5a3a20, Hair:0x241608};
+const heroBuilt=makeChar();
+let hero=heroBuilt.root, HP=heroBuilt; HP.inner=heroBuilt.inner;
 hero.position.set(0,GROUND_Y,HERO_Z); scene.add(hero);
+loadChar(HP,'./models/hero.gltf',{scale:1,rotY:Math.PI,y:0},(model)=>{recolor(model,heroColors);}); // faces -Z (into the run)
 // shield bubble around hero
 const shieldBubble=mesh(hero,new THREE.SphereGeometry(1.25,20,14),new THREE.MeshBasicMaterial({color:0x53d8ff,transparent:true,opacity:.22,depthWrite:false}),[0,1.1,0],[1,1.15,1],false);
 shieldBubble.visible=false;
 // warm torch glow that follows the runner (dark-theme readability)
 const heroLight=new THREE.PointLight(0xffa64d,5,12,1.8);
 heroLight.position.set(0,3.8,1.6); hero.add(heroLight);
-// ---------- GUARDIAN MONSTER ----------
-function buildGuardian(){
-  const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
-  const P={inner};
-  // gorilla body masses: wide hips low, huge chest + shoulder bar high, trapezius hump (sketch anatomy)
-  mesh(inner,mSphGeo,mats.monster,[0,1.02,.16],[.58,.5,.44]);        // hips/rump
-  const torsoPts=[[.3,.62],[.52,.8],[.64,1.05],[.71,1.38],[.7,1.68],[.6,1.95],[.42,2.14],[.22,2.24]].map(p=>new THREE.Vector2(p[0],p[1]));
-  const torso=mesh(inner,new THREE.LatheGeometry(torsoPts,22),mats.monster,[0,0,.02],[1,1,.82]); // barrel-chest profile, waist to neck
-  mesh(inner,mSphGeo,mats.monster,[0,1.62,-.1],[.62,.5,.42]);        // chest front mass
-  mesh(inner,mSphGeo,mats.monster,[0,1.98,.02],[.8,.42,.44]);        // shoulder bar
-  mesh(inner,mSphGeo,mats.monster,[0,2.2,.16],[.56,.32,.42]); // trapezius hump toward camera (smooth fur mound, no spike)
-  for(const s of [-1,1]){mesh(inner,mSphGeo,mats.monster,[s*.52,1.92,0],[.34,.36,.34]);mesh(inner,mSphGeo,mats.monster,[s*.44,1.28,.1],[.3,.42,.32])} // delts + flanks
-  // shaggy fur tufts over the back (camera side, +z)
-  for(const [fx,fy,fz,frx] of [[-.3,2.05,.3,1.25],[.08,2.18,.26,1.35],[.4,1.95,.32,1.1],[-.42,1.68,.34,.95],[.22,1.72,.42,1.15],[-.12,1.45,.46,1.05],[.34,1.38,.4,1.2]]){
-    const tuft=mesh(inner,new THREE.ConeGeometry(.1,.28,6),mats.monster,[fx,fy,fz],[1,1,1],false);tuft.rotation.x=frx; // short fur tufts lying back (same lava fur)
-  }
-  // denser shaggy fringe down the spine and over the shoulder humps
-  for(let ti=0;ti<16;ti++){const ty=2.25-ti*.09, tz=.34+Math.sin(ti*1.7)*.12, tx2=Math.sin(ti*2.3)*.3;
-    const tuft=mesh(inner,new THREE.ConeGeometry(.075,.26,5),mats.monster,[tx2,ty,tz],[1,1,1],false);tuft.rotation.x=1.25+Math.sin(ti)*.25;tuft.rotation.z=Math.cos(ti*1.3)*.35}
-  for(const s of [-1,1])for(let ti=0;ti<4;ti++){const tuft=mesh(inner,new THREE.ConeGeometry(.09,.24,5),mats.monster,[s*(.55+ti*.05),2.02-ti*.16,.3],[1,1,1],false);tuft.rotation.x=1.1;tuft.rotation.z=s*.3}
-  // lava cracks live in the fur texture/emissive map (thin glowing veins, no fat tubes)
-  const head=limb(inner,0,2.02,-.38); P.head=head;   // head carried low and forward (knuckle-run posture)
-  mesh(head,mSphGeo,mats.monster,[0,.14,0],[.4,.38,.38]);                    // skull
-  mesh(head,mSphGeo,mats.monster,[0,.3,.1],[.34,.24,.3]);                    // crown/back of head toward camera
-  mesh(head,boxGeo,mats.dark,[0,.1,-.32],[.54,.15,.2]);                        // heavy brow ridge
-  mesh(head,boxGeo,mats.dark,[0,-.12,-.36],[.34,.22,.22]);                     // muzzle/nose bridge
-  for(const s of [-1,1])mesh(head,sphereGeo,mats.dark,[s*.09,-.18,-.47],[.045,.035,.03],false); // nostrils
-  const crest=mesh(head,new THREE.ConeGeometry(.16,.4,7),mats.monster,[0,.42,.14],[1,1,1],false);crest.rotation.x=1.9;crest.scale.set(1.5,1,.6); // fur crest sweeping back
-  mesh(head,boxGeo,mats.monster,[0,-.27,-.3],[.36,.15,.24]);                   // jaw
-  mesh(head,boxGeo,new THREE.MeshBasicMaterial({color:0x5e0f0a}),[0,-.17,-.45],[.24,.06,.1],false); // open mouth glow-dark
-  for(const fx of [-.13,.13]){const fang=mesh(head,new THREE.ConeGeometry(.05,.22,6),mats.bridgeEdge,[fx,-.24,-.44],[1,1,1],false);fang.rotation.x=Math.PI}
-  for(const s of [-1,1]){
-    mesh(head,sphereGeo,mats.eye,[s*.16,.04,-.38],[.06,.045,.03],false);       // red eyes under brow
-    mesh(head,mSphGeo,mats.monster,[s*.4,.14,.04],[.09,.12,.06],false);      // small round ears (no horns!)
-    const cheekTuft=mesh(head,new THREE.ConeGeometry(.11,.34,6),mats.dark,[s*.34,-.08,.12],[1,1,1],false);cheekTuft.rotation.z=s*.8; // shaggy cheeks
-  }
-  for(const s of [-1,1]){ // very long gorilla arms ending in knuckle fists near the ground
-    const sh=limb(inner,s*.68,1.95,-.06);
-    capsule(sh,mats.monster,0,-.42,0,.23,.5);
-    const el=limb(sh,0,-.88,0);
-    capsule(el,mats.monster,0,-.4,0,.185,.5);
-    mesh(el,sphereGeo,mats.dark,[0,-.84,-.06],[.21,.15,.26]);                  // knuckle fist
-    for(let c=-1;c<=1;c++){block(el,mats.dark,c*.12,-.88,-.28,.09,.08,.24);const claw=mesh(el,new THREE.ConeGeometry(.032,.17,5),mats.bridgeEdge,[c*.12,-.9,-.46],[1,1,1],false);claw.rotation.x=-1.85}
-    P[s<0?'armL':'armR']=sh; P[s<0?'elbL':'elbR']=el;
-  }
-  for(const s of [-1,1]){
-    const hip=limb(inner,s*.32,.98,.08);
-    capsule(hip,mats.monster,0,-.28,0,.21,.3);
-    const knee=limb(hip,0,-.55,0);
-    capsule(knee,mats.monster,0,-.2,0,.155,.26);
-    mesh(knee,boxGeo,mats.dark,[0,-.42,-.06],[.24,.12,.4]);
-    P[s<0?'legL':'legR']=hip; P[s<0?'kneeL':'kneeR']=knee;
-  }
-  root.traverse(o=>{if(o.isMesh)o.castShadow=true});
-  return {root,P};
-}
-const guardianBuilt=buildGuardian();
-let guardian=guardianBuilt.root, GP=guardianBuilt.P;
-guardian.scale.setScalar(1.08); // hunched gorilla ~2.6-2.8 m vs 1.8 m hero, but low enough not to swallow the screen
+
+// ---------- GUARDIAN MONSTER (real textured 3D model, tinted lava-dark) ----------
+const guardianBuilt=makeChar();
+let guardian=guardianBuilt.root, GP=guardianBuilt; GP.inner=guardianBuilt.inner;
+guardian.scale.setScalar(1); // model scale handled on the GLB itself
 guardian.position.set(0,GROUND_Y,4.6); scene.add(guardian);
-GP.mats=[]; guardian.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;if(!GP.mats.includes(o.material))GP.mats.push(o.material)}});
+loadChar(GP,'./models/monster.glb',{scale:2.9,rotY:Math.PI,y:0,fade:true,tint:{dark:true,emissive:0xff3a00,emissiveIntensity:.5}},(model)=>{
+  model.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.emissiveMap=lavaMaps.emissive;m.emissiveIntensity=.55}});
+});
+// red chase glow
+const guardLight=new THREE.PointLight(0xff4a18,6,10,2); guardLight.position.set(0,2.2,.6); guardian.add(guardLight);
 // ---------- DUST PARTICLES ----------
 const DUST_N=110;
 const dustPos=new Float32Array(DUST_N*3), dustDat=[];
@@ -580,46 +511,33 @@ function animateHero(dt,speed,running){
   const slideTarget=(slideT>0&&grounded)?1:0;
   slideBlend+=(slideTarget-slideBlend)*Math.min(1,dt*11);
   if(running&&grounded&&slideT<=0)runPhase+=dt*speed*.82;
-  const sw=Math.sin(runPhase), sw2=Math.sin(runPhase+Math.PI);
-  const lerp=(a,b,t)=>a+(b-a)*t;
-  // legs
-  HP.legL.rotation.x=lerp(sw*.95,.8,jumpBlend); HP.legR.rotation.x=lerp(sw2*.95,-.35,jumpBlend);
-  HP.kneeL.rotation.x=lerp(-Math.max(0,-sw)*1.15-.12,-1.35,jumpBlend);
-  HP.kneeR.rotation.x=lerp(-Math.max(0,-sw2)*1.15-.12,-.55,jumpBlend);
-  // arms swing opposite legs, elbows bent
-  HP.armL.rotation.x=lerp(sw2*.85,1.9,jumpBlend); HP.armR.rotation.x=lerp(sw*.85,1.9,jumpBlend);
-  HP.armL.rotation.z=lerp(.12,-.75,jumpBlend); HP.armR.rotation.z=lerp(-.12,.75,jumpBlend);
-  HP.elbL.rotation.x=lerp(-1.05,-.55,jumpBlend); HP.elbR.rotation.x=lerp(-1.05,-.55,jumpBlend); // elbows tucked, fists up at chest height
-  // slide pose overrides
-  if(slideBlend>.01){
-    const t=slideBlend;
-    HP.legL.rotation.x=lerp(HP.legL.rotation.x,1.35,t); HP.legR.rotation.x=lerp(HP.legR.rotation.x,1.25,t);
-    HP.kneeL.rotation.x=lerp(HP.kneeL.rotation.x,-.08,t); HP.kneeR.rotation.x=lerp(HP.kneeR.rotation.x,-.2,t);
-    HP.armL.rotation.x=lerp(HP.armL.rotation.x,-.7,t); HP.armR.rotation.x=lerp(HP.armR.rotation.x,-.9,t);
+  // real skeletal animation clips from the rigged GLTF
+  if(HP.mixer){
+    if(state==='dying') playAction(HP,'Death',{fade:.15, loop:THREE.LoopOnce, clamp:true});
+    else if(slideT>0) playAction(HP,'Roll',{fade:.1, timeScale:1.5});
+    else if(!grounded) playAction(HP,'Run',{fade:.15, timeScale:1.3});
+    else if(running) playAction(HP,'Run',{fade:.18, timeScale:THREE.MathUtils.clamp(speed/12,.8,1.8)});
+    else playAction(HP,'Idle',{fade:.25});
+    HP.mixer.update(dt);
   }
   const speedNorm=THREE.MathUtils.clamp(speed/34,0,1);
-  HP.inner.rotation.x=-((.14+speedNorm*.14)*(1-slideBlend))+slideBlend*1.12-jumpBlend*.12;
-  HP.inner.position.y=Math.abs(Math.cos(runPhase))*.07*(1-slideBlend)*(1-jumpBlend)-slideBlend*.55;
+  HP.inner.rotation.x=-speedNorm*.1+slideBlend*.95-jumpBlend*.1;
+  HP.inner.position.y=-slideBlend*.5;
   HP.inner.rotation.z=stumbleT>0?Math.sin(time*38)*.13*(stumbleT/.55):0;
-  HP.head.rotation.x=lerp(.05,-.25,jumpBlend)+slideBlend*.3;
   hero.rotation.z=THREE.MathUtils.clamp((hero.position.x-lanes[lane])*.16,-.38,.38);
 }
 function animateGuardian(dt,speed){
-  runPhase+=dt*0; // guardian has own phase via time
-  const t=time*7.5, sw=Math.sin(t), sw2=Math.sin(t+Math.PI);
-  GP.legL.rotation.x=sw*.6; GP.legR.rotation.x=sw2*.6;
-  GP.kneeL.rotation.x=-Math.max(0,-sw)*.8-.15; GP.kneeR.rotation.x=-Math.max(0,-sw2)*.8-.15;
-  const reach=state==='dying'&&dieReason==='guardian'?1.6:1.0; // arms reach FORWARD toward the hero (+x rotation swings the hanging arm forward)
-  GP.armL.rotation.x=reach+sw*.26; GP.armR.rotation.x=reach+sw2*.26;
-  GP.armL.rotation.z=.18; GP.armR.rotation.z=-.18;
-  GP.elbL.rotation.x=-.3; GP.elbR.rotation.x=-.3;
-  GP.inner.rotation.x=(state==='dying'&&dieReason==='guardian')?-.72:-.42; // hunched knuckle-run; ATTACK lunge when he catches you
-  GP.inner.position.y=Math.abs(Math.cos(t))*.09;
-  GP.head.rotation.z=Math.sin(time*2.2)*.07;
-  GP.head.rotation.x=.25; // muzzle down, crown to camera
+  if(GP.mixer){
+    if(state==='dying'&&dieReason==='guardian') playAction(GP,'Attack',{fade:.1, loop:THREE.LoopOnce, clamp:true});
+    else if(speed>1) playAction(GP,'Run',{fade:.2, timeScale:1.1});
+    else playAction(GP,'Idle',{fade:.25});
+    GP.mixer.update(dt);
+  }
+  GP.inner.rotation.x=(state==='dying'&&dieReason==='guardian')?-.22:-.1;
+  GP.inner.position.y=Math.abs(Math.sin(time*7.5))*.05;
   const gOp=proximity>.5?1:proximity>.4?(proximity-.4)*10:0; // solid when near — no ghost transparency
   guardian.visible=gOp>0;
-  if(guardian.visible)for(const m of GP.mats){m.opacity=gOp;m.depthWrite=true}
+  if(guardian.visible)for(const m of GP.mats){m.opacity=gOp}
 }
 let demoT=0, prevMult=1, fovCur=62;
 function frame(){
@@ -743,7 +661,7 @@ function frame(){
     }
     animateHero(dt,speed,true);
     // guardian follows behind, closer = more dangerous
-    const gz=HERO_Z+1.7+(1-proximity)*2.4; // stays ~3-4 m behind the hero, low in frame, never fills the screen
+    const gz=HERO_Z-1.4-(1-proximity)*2.2; // stays BEHIND the hero (further from the camera) so he never covers him
     guardian.position.x+=(hero.position.x*.9-.85-guardian.position.x)*Math.min(1,dt*3.2); // offset left so his head clears the hero
     guardian.position.z+=(gz-guardian.position.z)*Math.min(1,dt*2.6);
     guardian.position.y=GROUND_Y;
@@ -804,7 +722,7 @@ function frame(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,LITE?1:1.5))});
 refreshMenu();
 resetWorld();
-window.__jungle={start:()=>startRun(),act:a=>act(a),state:()=>({state,distance:Math.floor(distance),score:Math.floor(score),coins:runCoins,proximity:+proximity.toFixed(2),obstacles:obstacles.length,lane})};
+window.__jungle={start:()=>startRun(),act:a=>act(a),state:()=>({state,distance:Math.floor(distance),score:Math.floor(score),coins:runCoins,proximity:+proximity.toFixed(2),obstacles:obstacles.length,lane}),models:()=>({hero:HP.current?{clip:HP.current.getClip().name,t:+HP.current.time.toFixed(2)}:null,guard:GP.current?{clip:GP.current.getClip().name,t:+GP.current.time.toFixed(2)}:null})};
 window.__three={scene,camera,hero,guardian,shieldBubble,renderer};
 if(DEMO)setTimeout(()=>startRun(),300);
 frame();
