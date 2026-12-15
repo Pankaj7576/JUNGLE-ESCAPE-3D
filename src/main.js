@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';
 import './style.css';
 const $=id=>document.getElementById(id), canvas=$('world');
 const scene=new THREE.Scene();
@@ -104,30 +105,51 @@ const clouds=[];
 for(let i=0;i<9;i++){const g=new THREE.Group();const cm=new THREE.MeshStandardMaterial({color:0xb9cbc0,roughness:1,transparent:true,opacity:.36});for(let k=0;k<4;k++)mesh(g,sphereGeo,cm,[(k-1.5)*2.6,Math.random()*.5,(Math.random()-.5)*1.5],[3.2+Math.random()*2.4,.65+Math.random()*.3,1.9],false);g.position.set((Math.random()-.5)*100,36+Math.random()*18,-70-Math.random()*130);scene.add(g);clouds.push(g)}
 // road segments
 const road=new THREE.Group(); scene.add(road); const lanes=[-2.25,0,2.25], segments=[];
+// real 3D bridge kit (FBX) slots — filled once the models load
+const kitSlots=[], kitTemplates={};
+function kitSlot(parent,kind,x,y,z,scale=1,rot=0){
+  const s=new THREE.Group(); s.position.set(x,y,z); s.scale.setScalar(scale); s.rotation.y=rot; parent.add(s); kitSlots.push({s,kind}); return s;
+}
+function applyKit(){
+  for(const {s,kind} of kitSlots){
+    const t=kitTemplates[kind]; if(!t)continue;
+    const inst=t.clone(true);
+    inst.position.set(0,0,0); inst.rotation.set(0,0,0); inst.scale.set(1,1,1);
+    s.add(inst);
+  }
+  console.log('[kit] placed',kitSlots.length,'3D bridge pieces');
+}
+const fbxLoader=new FBXLoader();
+const KIT_FILES=['Arch','Column','Fence_Straight_Modular','Torch','Stairs_Modular'];
+const kitStone=new THREE.MeshStandardMaterial({color:0xbab3a0,map:stoneMap,bumpMap:stoneMap,bumpScale:.08,roughness:.96});
+const kitDark=new THREE.MeshStandardMaterial({color:0x6e6a5e,map:stoneMap,roughness:1});
+for(const name of KIT_FILES)fbxLoader.load('./kit/'+name+'.fbx',obj=>{
+  // keep raw centimetre units; each kitSlot supplies its own metre scale
+  obj.traverse(o=>{if(o.isMesh){o.material=name==='Wall_Modular'||name==='Decorative_Wall'?kitDark:kitStone;o.castShadow=true;o.receiveShadow=true}});
+  kitTemplates[name]=obj;
+  let n=0; for(const {s,kind} of kitSlots)if(kind===name){const inst=obj.clone(true);inst.position.set(0,0,0);inst.rotation.set(0,0,0);inst.scale.set(1,1,1);s.add(inst);n++}
+  console.log('[kit] loaded',name,n);
+},undefined,e=>console.warn('[kit] failed',name,e));
 function makeFlagstone(v){const inset=.07+(v*.012),w=.72-(v*.015),d=.57-(v*.01);const p=[[-w+inset,-d],[w-inset,-d],[w,-d+inset],[w,d-inset],[w-inset,d],[-w+inset,d],[-w,d-inset],[-w,-d+inset]];const sh=new THREE.Shape();sh.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)sh.lineTo(p[i][0],p[i][1]);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:.115,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012});g.rotateX(-Math.PI/2);g.computeVertexNormals();return g}
 const flagstoneGeos=[makeFlagstone(0),makeFlagstone(1),makeFlagstone(2)];
 function tree(parent,x,z,s=1){const g=new THREE.Group();g.position.set(x,-7.5-Math.abs(x)*.48,z);g.scale.setScalar(s);parent.add(g);swayTrees.push({g,ph:Math.random()*6});mesh(g,new THREE.CylinderGeometry(.22,.52,7.5,9),mats.bark,[0,3.75,0],[1,1,1],false);for(let b=0;b<4;b++){const a=b*Math.PI/2+.4,branch=mesh(g,new THREE.CylinderGeometry(.08,.17,3.5,7),mats.bark,[Math.cos(a)*.75,5.1,Math.sin(a)*.75],[1,1,1],false);branch.rotation.z=Math.cos(a)*-.55;branch.rotation.x=Math.sin(a)*.55}for(let k=0;k<22;k++){const a=k*2.399,ring=.8+(k%4)*.48,y=5.7+(k%6)*.62,r=.65+(k%4)*.16,crown=mesh(g,leafGeo,k%3===0?mats.leaf:k%3===1?mats.leaf2:mats.leaf3,[Math.cos(a)*ring,y,Math.sin(a)*ring],[r*1.05,r*.78,r*.92],false);crown.rotation.y=a}}
 function boulder(parent,x,y,z,s){const b=mesh(parent,new THREE.DodecahedronGeometry(1,1),mats.rock,[x,y,z],[s*1.2,s*.8,s],false);b.rotation.set(Math.random(),Math.random(),Math.random())}
 function temple(parent){const g=new THREE.Group();g.position.set(0,.02,-12);parent.add(g);block(g,mats.dark,0,.22,0,6.8,.35,4.5);block(g,mats.stone,0,1.05,0,6.2,1.45,3.9);block(g,mats.dark,0,1,-2.02,2.25,1.75,.16);for(const x of [-2.45,2.45]){const col=mesh(g,new THREE.CylinderGeometry(.24,.34,2.9,12),mats.stone,[x,1.55,-1.55],[1,1,1]);col.rotation.z=.015}for(let tier=0;tier<5;tier++){const roof=mesh(g,new THREE.CylinderGeometry(3.15-tier*.43,3.55-tier*.43,.34,4),tier%2?mats.dark:mats.stone,[0,2+tier*.34,-.85],[1,1,1]);roof.rotation.y=Math.PI/4}}
 function decorateSegment(g,i){
-  // carved railing panels with gold sun emblems between the torch posts (bridge sketch)
+  // carved stone railing panels with gold sun emblems (3D fence kit)
   for(const side of [-1,1])for(let n=0;n<6;n++){const zz=-2.93-n*3.65;
-    block(g,mats.dark,side*3.58,.8,zz,.16,.66,2.9);
+    kitSlot(g,'Fence_Straight_Modular',side*3.58,.78,zz,.012,Math.PI/2);
     const disc=mesh(g,new THREE.CylinderGeometry(.21,.21,.08,14),mats.gold,[side*3.46,.8,zz],[1,1,1],false);disc.rotation.z=Math.PI/2;
   }
-  // LOW ARCH passage gate over the track (hero runs under it)
+  // real 3D stone arch passage gate (hero runs under it) — no flat beam across the screen
   const az=i%2?-8:-16;
+  kitSlot(g,'Arch',0,0,az,.022);          // big gothic stone arch over the track
   for(const side of [-1,1]){
-    block(g,mats.stone,side*4.05,2.5,az,.75,5,.95);
-    block(g,mats.dark,side*4.05,5.12,az,.95,.3,1.15);
-    const fl=mesh(g,new THREE.ConeGeometry(.14,.44,8),mats.flame,[side*3.6,4.05,az],[1,1,1],false);flickers.push({m:fl,ph:Math.random()*6,s:1});
-    for(let st=0;st<5;st++)block(g,mats.stone,side*(4.65+st*.55),-.3-st*.55,az+1.2,.62,.34,1.5); // side stairs down the cliff
+    kitSlot(g,'Column',side*4.05,0,az,.011);   // carved stone pillar
+    kitSlot(g,'Torch',side*4.0,3.5,az-.5,1.05); // 3D torch on the pillar
+    const fl=mesh(g,new THREE.ConeGeometry(.14,.44,8),mats.flame,[side*3.95,4.3,az-.5],[1,1,1],false);flickers.push({m:fl,ph:Math.random()*6,s:1});
+    kitSlot(g,'Stairs_Modular',side*5.6,-2.2,az+1.2,.014,side>0?0:Math.PI); // 3D stairs down the cliff
   }
-  block(g,mats.stone,0,5.25,az,8.9,.6,.9);
-  block(g,mats.gold,0,4.93,az,8.9,.09,.95);
-  block(g,mats.dark,0,5.66,az,7.4,.3,.8);
-  const sunDisc=mesh(g,new THREE.CylinderGeometry(.42,.42,.16,18),mats.gold,[0,5.25,az-.5],[1,1,1],false);sunDisc.rotation.x=Math.PI/2;
-  for(let v=0;v<6;v++){const vx=-3.3+v*1.32,vl=.7+((v*37)%10)/14;mesh(g,new THREE.CylinderGeometry(.028,.014,vl,5),mats.leaf,[vx,4.92-vl/2,az+.4],[1,1,1],false);mesh(g,sphereGeo,mats.leaf,[vx,4.94-vl,az+.4],[.09,.12,.09],false)} // thin hanging vines with leaf tips
   // 90-degree TURN spur bridge branching sideways to the cliff (visual module)
   if(i%2===0){const side=i%4===0?1:-1,tz=-20;
     block(g,mats.stone,side*10.4,-.18,tz,13,1.1,4.6);
@@ -147,7 +169,8 @@ function decorateSegment(g,i){
     mist.rotation.x=-Math.PI/2;
   }
 }
-function segment(z,i){const g=new THREE.Group();g.position.z=z;road.add(g);block(g,mats.dark,0,-.32,-12,7.85,.62,27);block(g,mats.stone,0,-.015,-12,7.55,.16,26.8);for(let n=0;n<21;n++)for(let l=0;l<5;l++){const x=-3.05+l*1.52,tile=mesh(g,tileGeo,stoneTileMats[(n*3+l)%3],[x,.005,-n*1.25-.65],[1,.8+Math.random()*.35,1]);tile.rotation.y=((n+l)%2)*.03+(Math.random()-.5)*.05;tile.castShadow=false;if((n*7+l)%11===0)block(g,mats.moss,x+(Math.random()-.5)*.8,.1,-n*1.25-.65,.5,.04,.4)}for(const side of [-1,1]){block(g,mats.bridgeEdge,side*3.82,.62,-12,.42,1.15,27);block(g,mats.stone,side*3.82,1.28,-12,.64,.25,27);for(let n=0;n<7;n++){const zz=-n*3.65-1.1;const post=mesh(g,new THREE.BoxGeometry(.66,1.55,.72),mats.stone,[side*3.82,.88,zz],[1,1,1]);post.rotation.y=.08;block(g,mats.dark,side*3.82,1.72,zz,.82,.2,.9);block(g,mats.bridgeEdge,side*3.82,1.84,zz,.62,.1,.7);mesh(g,new THREE.BoxGeometry(.26,.38,.26),mats.gold,[side*3.82,2.04,zz],[1,1,1],false);const fl=mesh(g,new THREE.ConeGeometry(.18,.58,8),mats.flame,[side*3.82,2.42,zz],[1,1,1],false);flickers.push({m:fl,ph:Math.random()*6,s:1});const fl2=mesh(g,new THREE.ConeGeometry(.09,.34,8),mats.flameInner,[side*3.82,2.34,zz],[1,1,1],false);flickers.push({m:fl2,ph:Math.random()*6,s:.65})}for(const zz of [-5,-17]){block(g,mats.dark,side*3.35,-2.1,zz,.62,4.2,.8);block(g,mats.stone,side*3.35,-4.15,zz,.95,.42,1.2)}const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*3.7,-.55,-2),new THREE.Vector3(side*3.7,-2.5,-6),new THREE.Vector3(side*3.7,-3.2,-12),new THREE.Vector3(side*3.7,-2.5,-18),new THREE.Vector3(side*3.7,-.55,-22)]);mesh(g,new THREE.TubeGeometry(curve,24,.28,8,false),mats.bridgeEdge,[0,0,0],[1,1,1],false);for(let n=0;n<4;n++){const tx=side*(10+n*3.4+Math.random()*1.2),tz=-n*7-2;tree(g,tx,tz,.9+Math.random()*.4);if(n%2===0)boulder(g,tx+side*1.5,-2.6,tz-2,1.3)}}
+function segment(z,i){const g=new THREE.Group();g.position.z=z;road.add(g);block(g,mats.dark,0,-.32,-12,7.85,.62,27);block(g,mats.stone,0,-.015,-12,7.55,.16,26.8);for(let n=0;n<21;n++)for(let l=0;l<5;l++){const x=-3.05+l*1.52,tile=mesh(g,tileGeo,stoneTileMats[(n*3+l)%3],[x,.005,-n*1.25-.65],[1,.8+Math.random()*.35,1]);tile.rotation.y=((n+l)%2)*.03+(Math.random()-.5)*.05;tile.castShadow=false;if((n*7+l)%11===0)block(g,mats.moss,x+(Math.random()-.5)*.8,.1,-n*1.25-.65,.5,.04,.4)}for(const side of [-1,1]){block(g,mats.bridgeEdge,side*3.82,.62,-12,.42,1.15,27);block(g,mats.stone,side*3.82,1.28,-12,.64,.25,27);for(let n=0;n<7;n++){const zz=-n*3.65-1.1;const post=mesh(g,new THREE.BoxGeometry(.66,1.55,.72),mats.stone,[side*3.82,.88,zz],[1,1,1]);post.rotation.y=.08;block(g,mats.dark,side*3.82,1.72,zz,.82,.2,.9);block(g,mats.bridgeEdge,side*3.82,1.84,zz,.62,.1,.7);mesh(g,new THREE.BoxGeometry(.26,.38,.26),mats.gold,[side*3.82,2.04,zz],[1,1,1],false);kitSlot(g,'Torch',side*3.82,1.75,zz,.85); // 3D stone torch holder on every post
+const fl=mesh(g,new THREE.ConeGeometry(.18,.58,8),mats.flame,[side*3.82,2.42,zz],[1,1,1],false);flickers.push({m:fl,ph:Math.random()*6,s:1});const fl2=mesh(g,new THREE.ConeGeometry(.09,.34,8),mats.flameInner,[side*3.82,2.34,zz],[1,1,1],false);flickers.push({m:fl2,ph:Math.random()*6,s:.65})}for(const zz of [-5,-17]){block(g,mats.dark,side*3.35,-2.1,zz,.62,4.2,.8);block(g,mats.stone,side*3.35,-4.15,zz,.95,.42,1.2)}const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*3.7,-.55,-2),new THREE.Vector3(side*3.7,-2.5,-6),new THREE.Vector3(side*3.7,-3.2,-12),new THREE.Vector3(side*3.7,-2.5,-18),new THREE.Vector3(side*3.7,-.55,-22)]);mesh(g,new THREE.TubeGeometry(curve,24,.28,8,false),mats.bridgeEdge,[0,0,0],[1,1,1],false);for(let n=0;n<4;n++){const tx=side*(10+n*3.4+Math.random()*1.2),tz=-n*7-2;tree(g,tx,tz,.9+Math.random()*.4);if(n%2===0)boulder(g,tx+side*1.5,-2.6,tz-2,1.3)}}
   for(const zz of [-4,-12,-20]){const arch=new THREE.CatmullRomCurve3([new THREE.Vector3(-3.8,-.55,zz),new THREE.Vector3(-2.8,-2.55,zz),new THREE.Vector3(-1.35,-3.75,zz),new THREE.Vector3(0,-4.05,zz),new THREE.Vector3(1.35,-3.75,zz),new THREE.Vector3(2.8,-2.55,zz),new THREE.Vector3(3.8,-.55,zz)]);mesh(g,new THREE.TubeGeometry(arch,32,.32,9,false),mats.bridgeEdge,[0,0,0],[1,1,1],false);block(g,mats.dark,0,-5.9,zz,.78,4,.9);block(g,mats.stone,0,-8,zz,1.35,.55,1.45)}
   for(let n=0;n<6;n++){const x=(Math.random()-.5)*5.8;boulder(g,x,-1.4,-n*4.2-2,.55+Math.random()*.65)}if(i%3===0)temple(g);decorateSegment(g,i);return g}
 for(let i=0;i<7;i++)segments.push(segment(-i*25,i));
