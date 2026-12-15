@@ -1,3 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#10251d"><title>Jungle Escape 3D — The Lost Temple</title></head>
-<body><main id="game"><canvas id="world"></canvas><header id="hud" class="hidden"><span> DISTANCE <b id="distance">0</b> m</span><span> COINS <b id="coins">0</b></span><button id="pause">Ⅱ</button></header><section id="menu"><div class="panel"><small>AN ORIGINAL INDIAN JUNGLE ADVENTURE</small><h1>JUNGLE ESCAPE <i>3D</i></h1><h2>THE LOST TEMPLE</h2><p id="message">Run through ancient ruins, dodge deadly traps and escape the temple guardian.</p><div class="stats">BEST RUN <b id="best">0</b> m</div><button id="play">START RUN</button><p class="hint">Swipe left/right to move · Up to jump · Down to slide</p></div></section><nav id="controls" class="hidden"><div><button data-action="left">◀</button><button data-action="right">▶</button></div><div><button data-action="jump">▲</button><button data-action="slide">▼</button></div></nav></main><script type="module" src="/src/main.js"></script></body></html>
+<body><main id="game">
+<canvas id="world"></canvas>
+<div id="danger"></div>
+<header id="hud" class="hidden">
+  <div class="hud-left"><div id="scoreWrap"><small>SCORE</small><b id="score">0</b><span id="mult">×1</span></div><div id="distWrap">🏃 <b id="distance">0</b> m</div></div>
+  <div class="hud-right"><div id="coinHud">🪙 <b id="coins">0</b></div><button id="soundBtn" title="Sound">🔊</button><button id="pause">Ⅱ</button></div>
+</header>
+<div id="powerBar" class="hidden"></div>
+<div id="banner" class="hidden"></div>
+<div id="hint" class="hidden"></div>
+<section id="menu">
+  <div class="panel">
+    <small>🛕 THE LOST TEMPLE AWAITS</small>
+    <h1>JUNGLE ESCAPE <i>3D</i></h1><h2>THE LOST TEMPLE</h2>
+    <p id="message">Escape the guardian! Dodge traps, leap gaps, grab coins and don't stumble — he's always right behind you…</p>
+    <div class="statsRow">
+      <div class="stat">BEST SCORE<b id="bestScore">0</b></div>
+      <div class="stat">BEST RUN<b><span id="best">0</span> m</b></div>
+      <div class="stat">🪙 COINS<b id="bankCoins">0</b></div>
+      <div class="stat">💎 GEMS<b id="bankGems">0</b></div>
+    </div>
+    <div id="objectives"></div>
+    <div id="shop"></div>
+    <button id="play">▶ START RUN</button>
+    <p class="hint">👆 Swipe anywhere — ◀ ▶ move · ▲ jump · ▼ slide<br>⌨️ Arrow keys / WASD supported · Dodge walls, slide under branches!</p>
+  </div>
+</section>
+<section id="overMenu" class="hidden">
+  <div class="panel">
+    <div id="overIcon">👹</div>
+    <h1 id="overTitle">CAUGHT!</h1>
+    <p id="overMsg">The guardian grabbed you!</p>
+    <div class="statsRow">
+      <div class="stat">SCORE<b id="finalScore">0</b></div>
+      <div class="stat">DISTANCE<b><span id="finalDist">0</span> m</b></div>
+      <div class="stat">🪙 COINS<b id="finalCoins">0</b></div>
+      <div class="stat">BEST<b id="finalBest">0</b></div>
+    </div>
+    <button id="reviveBtn">💎 REVIVE — 10 GEMS</button>
+    <button id="againBtn">↻ RUN AGAIN</button>
+    <button id="menuBtn" class="ghostBtn">MENU</button>
+  </div>
+</section>
+</main><script type="module" src="/src/main.js"></script></body></html>
