@@ -152,7 +152,10 @@ function segment(z,i){const g=new THREE.Group();g.position.z=z;road.add(g);block
 for(let i=0;i<7;i++)segments.push(segment(-i*25,i));
 const GROUND_Y=.22, HERO_Z=2.5;
 // ---------- HERO (articulated explorer, procedural run/jump/slide animation) ----------
-function capsule(parent,material,x,y,z,r,len){return mesh(parent,new THREE.CapsuleGeometry(r,len,4,10),material,[x,y,z],[1,1,1])}
+function roughen(geo,amt=.07,f=5.5){const p=geo.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*f)*Math.sin(v.y*f*1.31+1.7)*Math.sin(v.z*f*.73+4.1);const s=1+n*amt;v.multiplyScalar(s);p.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();return geo}
+const mSphGeo=roughen(new THREE.SphereGeometry(1,26,20),.075,5.5);
+const mCapGeo=roughen(new THREE.CapsuleGeometry(1,1.6,6,14),.05,7);
+function capsule(parent,material,x,y,z,r,len){if(material===mats.monster)return mesh(parent,mCapGeo,material,[x,y,z],[r,(len+2*r)/3.6,r]);return mesh(parent,new THREE.CapsuleGeometry(r,len,4,10),material,[x,y,z],[1,1,1])}
 function limb(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
 function buildHero(){
   const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
@@ -171,7 +174,9 @@ function buildHero(){
     P[s<0?'legL':'legR']=hip; P[s<0?'kneeL':'kneeR']=knee;
   }
   // torso: brown adventure jacket over white tee (sketch), belt, backpack (seen from behind)
-  mesh(inner,sphereGeo,mats.jacket,[0,1.38,0],[.34,.44,.24]);
+  const heroPts=[[.16,.92],[.24,1.02],[.28,1.2],[.315,1.42],[.31,1.6],[.25,1.74],[.13,1.84]].map(p=>new THREE.Vector2(p[0],p[1]));
+  mesh(inner,new THREE.LatheGeometry(heroPts,20),mats.jacket,[0,0,0],[1,1,.78]); // tapered jacket torso
+  for(const s of [-1,1])mesh(inner,sphereGeo,mats.jacket,[s*.3,1.62,0],[.14,.16,.14]); // deltoids
   block(inner,mats.tee,0,1.34,-.2,.32,.52,.09);              // white tee front panel
   block(inner,mats.jacketDark,0,1.74,0,.42,.12,.3);          // jacket collar
   block(inner,mats.beltM,0,1.08,0,.56,.15,.37);              // belt
@@ -198,8 +203,8 @@ function buildHero(){
   // head: messy dark hair (no hat, per sketch) + stubble beard
   const head=limb(inner,0,1.8,0); P.head=head;
   mesh(head,sphereGeo,mats.skin,[0,.08,-.01],[.21,.25,.2]);
-  mesh(head,sphereGeo,mats.hair,[0,.2,.03],[.23,.2,.21]);              // hair cap
-  mesh(head,sphereGeo,mats.hair,[0,.1,.14],[.2,.18,.14]);              // hair back
+  mesh(head,mSphGeo,mats.hair,[0,.2,.03],[.24,.21,.22]);              // hair cap (roughened mass)
+  mesh(head,mSphGeo,mats.hair,[0,.1,.14],[.21,.19,.15]);              // hair back
   for(const [hx2,hy2,hz2,hrz2,hrx2] of [[-.13,.34,.02,.5,.2],[.12,.36,-.02,-.45,.15],[0,.4,.08,0,-.3],[-.05,.38,-.12,.2,.55],[.16,.3,.1,-.6,-.2],[-.17,.28,-.06,.65,.25],[.05,.34,.15,-.15,-.55]]){
     const spike=mesh(head,new THREE.ConeGeometry(.09,.16,6),mats.hair,[hx2,hy2,hz2],[1,1,1],false);spike.rotation.z=hrz2;spike.rotation.x=hrx2; // messy tufts
   }
@@ -222,29 +227,35 @@ function buildGuardian(){
   const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
   const P={inner};
   // gorilla body masses: wide hips low, huge chest + shoulder bar high, trapezius hump (sketch anatomy)
-  mesh(inner,sphereGeo,mats.monster,[0,1.02,.16],[.58,.5,.44]);        // hips/rump
+  mesh(inner,mSphGeo,mats.monster,[0,1.02,.16],[.58,.5,.44]);        // hips/rump
   const torsoPts=[[.3,.62],[.52,.8],[.64,1.05],[.71,1.38],[.7,1.68],[.6,1.95],[.42,2.14],[.22,2.24]].map(p=>new THREE.Vector2(p[0],p[1]));
   const torso=mesh(inner,new THREE.LatheGeometry(torsoPts,22),mats.monster,[0,0,.02],[1,1,.82]); // barrel-chest profile, waist to neck
-  mesh(inner,sphereGeo,mats.monster,[0,1.62,-.1],[.62,.5,.42]);        // chest front mass
-  mesh(inner,sphereGeo,mats.monster,[0,1.98,.02],[.8,.42,.44]);        // shoulder bar
-  mesh(inner,sphereGeo,mats.monster,[0,2.2,.16],[.56,.32,.42]); // trapezius hump toward camera (smooth fur mound, no spike)
-  for(const s of [-1,1]){mesh(inner,sphereGeo,mats.monster,[s*.52,1.92,0],[.34,.36,.34]);mesh(inner,sphereGeo,mats.monster,[s*.44,1.28,.1],[.3,.42,.32])} // delts + flanks
+  mesh(inner,mSphGeo,mats.monster,[0,1.62,-.1],[.62,.5,.42]);        // chest front mass
+  mesh(inner,mSphGeo,mats.monster,[0,1.98,.02],[.8,.42,.44]);        // shoulder bar
+  mesh(inner,mSphGeo,mats.monster,[0,2.2,.16],[.56,.32,.42]); // trapezius hump toward camera (smooth fur mound, no spike)
+  for(const s of [-1,1]){mesh(inner,mSphGeo,mats.monster,[s*.52,1.92,0],[.34,.36,.34]);mesh(inner,mSphGeo,mats.monster,[s*.44,1.28,.1],[.3,.42,.32])} // delts + flanks
   // shaggy fur tufts over the back (camera side, +z)
   for(const [fx,fy,fz,frx] of [[-.3,2.05,.3,1.25],[.08,2.18,.26,1.35],[.4,1.95,.32,1.1],[-.42,1.68,.34,.95],[.22,1.72,.42,1.15],[-.12,1.45,.46,1.05],[.34,1.38,.4,1.2]]){
     const tuft=mesh(inner,new THREE.ConeGeometry(.1,.28,6),mats.monster,[fx,fy,fz],[1,1,1],false);tuft.rotation.x=frx; // short fur tufts lying back (same lava fur)
   }
+  // denser shaggy fringe down the spine and over the shoulder humps
+  for(let ti=0;ti<16;ti++){const ty=2.25-ti*.09, tz=.34+Math.sin(ti*1.7)*.12, tx2=Math.sin(ti*2.3)*.3;
+    const tuft=mesh(inner,new THREE.ConeGeometry(.075,.26,5),mats.monster,[tx2,ty,tz],[1,1,1],false);tuft.rotation.x=1.25+Math.sin(ti)*.25;tuft.rotation.z=Math.cos(ti*1.3)*.35}
+  for(const s of [-1,1])for(let ti=0;ti<4;ti++){const tuft=mesh(inner,new THREE.ConeGeometry(.09,.24,5),mats.monster,[s*(.55+ti*.05),2.02-ti*.16,.3],[1,1,1],false);tuft.rotation.x=1.1;tuft.rotation.z=s*.3}
   // lava cracks live in the fur texture/emissive map (thin glowing veins, no fat tubes)
   const head=limb(inner,0,2.02,-.38); P.head=head;   // head carried low and forward (knuckle-run posture)
-  mesh(head,sphereGeo,mats.monster,[0,.14,0],[.4,.38,.38]);                    // skull
-  mesh(head,sphereGeo,mats.monster,[0,.3,.1],[.34,.24,.3]);                    // crown/back of head toward camera
+  mesh(head,mSphGeo,mats.monster,[0,.14,0],[.4,.38,.38]);                    // skull
+  mesh(head,mSphGeo,mats.monster,[0,.3,.1],[.34,.24,.3]);                    // crown/back of head toward camera
   mesh(head,boxGeo,mats.dark,[0,.1,-.32],[.54,.15,.2]);                        // heavy brow ridge
   mesh(head,boxGeo,mats.dark,[0,-.12,-.36],[.34,.22,.22]);                     // muzzle/nose bridge
+  for(const s of [-1,1])mesh(head,sphereGeo,mats.dark,[s*.09,-.18,-.47],[.045,.035,.03],false); // nostrils
+  const crest=mesh(head,new THREE.ConeGeometry(.16,.4,7),mats.monster,[0,.42,.14],[1,1,1],false);crest.rotation.x=1.9;crest.scale.set(1.5,1,.6); // fur crest sweeping back
   mesh(head,boxGeo,mats.monster,[0,-.27,-.3],[.36,.15,.24]);                   // jaw
   mesh(head,boxGeo,new THREE.MeshBasicMaterial({color:0x5e0f0a}),[0,-.17,-.45],[.24,.06,.1],false); // open mouth glow-dark
   for(const fx of [-.13,.13]){const fang=mesh(head,new THREE.ConeGeometry(.05,.22,6),mats.bridgeEdge,[fx,-.24,-.44],[1,1,1],false);fang.rotation.x=Math.PI}
   for(const s of [-1,1]){
     mesh(head,sphereGeo,mats.eye,[s*.16,.04,-.38],[.06,.045,.03],false);       // red eyes under brow
-    mesh(head,sphereGeo,mats.monster,[s*.4,.14,.04],[.09,.12,.06],false);      // small round ears (no horns!)
+    mesh(head,mSphGeo,mats.monster,[s*.4,.14,.04],[.09,.12,.06],false);      // small round ears (no horns!)
     const cheekTuft=mesh(head,new THREE.ConeGeometry(.11,.34,6),mats.dark,[s*.34,-.08,.12],[1,1,1],false);cheekTuft.rotation.z=s*.8; // shaggy cheeks
   }
   for(const s of [-1,1]){ // very long gorilla arms ending in knuckle fists near the ground
